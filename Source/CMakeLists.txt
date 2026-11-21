@@ -118,7 +118,14 @@ if(TARGET GTest::gtest_main OR TARGET gtest_main)
     else()
       target_link_libraries(${test_name} luacpp_static gtest_main pthread)
     endif()
-    gtest_discover_tests(${test_name})
+    # The tests of one executable share on-disk fixtures: every SetUp()
+    # truncates and rewrites the same <Suite>_N.lua files in the one working
+    # directory. ctest runs each discovered test as its own process, in
+    # parallel, so a test could compile a file a sibling had just truncated
+    # (empty chunk: no error, no output — TestLuaContext.AllowRecompiled-
+    # SnipetFile in a 2026-11-18 gate; reproduced with -j 25 repeats). The
+    # lock serialises the tests of one executable only.
+    gtest_discover_tests(${test_name} PROPERTIES RESOURCE_LOCK ${test_name}_lua_files)
   endfunction()
 
   add_luacpp_test(testLuaContext UnitTest/TestLuaContext.cpp)
@@ -148,37 +155,38 @@ else()
   add_executable(testLuaContext UnitTest/TestLuaContext.cpp)
   add_dependencies(testLuaContext googletest)
   target_link_libraries(testLuaContext luacpp_static gtest_main gtest pthread)
-  gtest_discover_tests(testLuaContext)
+  # RESOURCE_LOCK per executable: see add_luacpp_test above.
+  gtest_discover_tests(testLuaContext PROPERTIES RESOURCE_LOCK testLuaContext_lua_files)
 
   add_executable(testLuaTypes UnitTest/TestLuaTypes.cpp)
   add_dependencies(testLuaTypes googletest)
   target_link_libraries(testLuaTypes luacpp_static gtest_main gtest pthread)
-  gtest_discover_tests(testLuaTypes)
+  gtest_discover_tests(testLuaTypes PROPERTIES RESOURCE_LOCK testLuaTypes_lua_files)
 
   add_executable(testLuaCompiler UnitTest/TestLuaCompiler.cpp)
   add_dependencies(testLuaCompiler googletest)
   target_link_libraries(testLuaCompiler luacpp_static gtest_main gtest pthread)
-  gtest_discover_tests(testLuaCompiler)
+  gtest_discover_tests(testLuaCompiler PROPERTIES RESOURCE_LOCK testLuaCompiler_lua_files)
 
   add_executable(testLuaMetaObject UnitTest/TestLuaMetaObject.cpp)
   add_dependencies(testLuaMetaObject googletest)
   target_link_libraries(testLuaMetaObject luacpp_static gtest_main gtest pthread)
-  gtest_discover_tests(testLuaMetaObject)
+  gtest_discover_tests(testLuaMetaObject PROPERTIES RESOURCE_LOCK testLuaMetaObject_lua_files)
 
   add_executable(testLuaContextNewState UnitTest/TestLuaContextNewState.cpp)
   add_dependencies(testLuaContextNewState googletest)
   target_link_libraries(testLuaContextNewState luacpp_static gtest_main gtest pthread)
-  gtest_discover_tests(testLuaContextNewState)
+  gtest_discover_tests(testLuaContextNewState PROPERTIES RESOURCE_LOCK testLuaContextNewState_lua_files)
 
   add_executable(testLuaContextErrors UnitTest/TestLuaContextErrors.cpp)
   add_dependencies(testLuaContextErrors googletest)
   target_link_libraries(testLuaContextErrors luacpp_static gtest_main gtest pthread)
-  gtest_discover_tests(testLuaContextErrors)
+  gtest_discover_tests(testLuaContextErrors PROPERTIES RESOURCE_LOCK testLuaContextErrors_lua_files)
 
   add_executable(testLuaLibrary UnitTest/TestLuaLibrary.cpp)
   add_dependencies(testLuaLibrary googletest)
   target_link_libraries(testLuaLibrary luacpp_static gtest_main gtest pthread)
-  gtest_discover_tests(testLuaLibrary)
+  gtest_discover_tests(testLuaLibrary PROPERTIES RESOURCE_LOCK testLuaLibrary_lua_files)
 endif()
 
 #############
